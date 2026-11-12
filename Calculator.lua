@@ -3721,6 +3721,11 @@ xpcall(function()
     c224()
 
     c110 = function(c1)
+        local c900 = c1 and c1.Instances and c1.Instances.Page
+        local c901 = c900 and c900.Parent and c900.Parent:FindFirstChildOfClass("UIPageLayout")
+        if not c901 or getgenv().cLTR_State ~= c5 then return end
+        if c901.CurrentPage ~= c900 then c901:JumpTo(c900) end
+        if c901.CurrentPage ~= c900 then return end
         pcall(function()
             for c4, c15 in pairs(c47.Window.TabSections) do
                 for c18, c19 in pairs(c15.Tabs) do
@@ -3755,13 +3760,37 @@ xpcall(function()
         pcall(function()
             c47.Window.CurrentTab = c1
         end)
-        pcall(function()
-            local c4 = c1.Instances.Page.Parent:FindFirstChildOfClass("UIPageLayout")
-            if c4 and c4.CurrentPage ~= c1.Instances.Page then
-                c4:JumpTo(c1.Instances.Page)
-            end
-        end)
     end
+
+    do
+        local c900 = c105[1].Instances.Page.Parent:FindFirstChildOfClass("UIPageLayout")
+        if c900 then
+            c900.Animated = false
+            c900.ScrollWheelInputEnabled = false
+            c900.TouchInputEnabled = false
+            c900.GamepadInputEnabled = false
+            local c901 = false
+            local function c902()
+                if c901 then return end
+                c901 = true
+                task.defer(function()
+                    c901 = false
+                    if getgenv().cLTR_State ~= c5 then return end
+                    local c903 = c105[c69.view] or c105[1]
+                    if c903 and c903.Instances and c903.Instances.Page then
+                        pcall(c110, c903)
+                    end
+                end)
+            end
+            local c903 = c900:GetPropertyChangedSignal("CurrentPage"):Connect(c902)
+            local c904 = c84.Instance:GetPropertyChangedSignal("Visible"):Connect(c902)
+            c84.Instance.Destroying:Connect(function()
+                c903:Disconnect()
+                c904:Disconnect()
+            end)
+        end
+    end
+
     local function c240(c1)
         c1 = c1 or 0
         if getgenv().cLTR_State ~= c5 then
@@ -3772,7 +3801,7 @@ xpcall(function()
             return
         end
         pcall(function()
-            local c4 = c47.Instance
+            local c4 = c84.Instance
             local c15 = c4 and c4:FindFirstChild("Content")
             local c18 = c15 and c15:FindFirstChild("ContentMain")
             local c19 = c18 and c18:FindFirstChild("Elements")
@@ -3821,31 +3850,6 @@ xpcall(function()
     end
     c240()
 
-    c5.th[#c5.th + 1] = task.spawn(function()
-        for c3 = 1, 5 do
-            task.wait(1)
-            if getgenv().cLTR_State ~= c5 then
-                break
-            end
-            pcall(function()
-                local c1 = c84.Instance
-                local c4 = c1 and c1:FindFirstChild("Content")
-                local c15 = c4 and c4:FindFirstChild("ContentMain")
-                local c18 = c15 and c15:FindFirstChild("Elements")
-                if c18 then
-                    local c19 = c18:FindFirstChild("HomeTab")
-                    if c19 then
-                        c19:Destroy()
-                    end
-                end
-            end)
-            if not c109 then
-                pcall(function()
-                    c240(0)
-                end)
-            end
-        end
-    end)
     task.delay(0.75, c226)
     if c69.hide then
         c47.Minimized = true
