@@ -732,6 +732,14 @@ local function e64(e7)
             e14, e15 = e17, e18
         end
     end
+    if e7.Name == "AFK_MS_7" and e7.Parent and e7.Parent.Name == "MovementSpeed" then
+        local e925 = e15 and math.min(17, math.max(0, e15.X / 2 - 1)) or 17
+        e13 = e13 * CFrame.new(-e925, 0, 0)
+        if (e11.Position - e13.Position).Magnitude > 0.5 then
+            e11.CFrame = e13
+        end
+        return true, e13
+    end
     if e14 and e15 then
         local e65 = e14:PointToObjectSpace(e11.Position)
         local e66 = e15.Y <= 8 and 4 or e15.Y / 2
