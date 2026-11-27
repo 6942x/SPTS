@@ -17,6 +17,9 @@ local function e6(e7)
         return
     end
     e7.dead = true
+    if e7.releaseFarmPosition then
+        pcall(e7.releaseFarmPosition)
+    end
     if typeof(e7.unload) == "function" then
         pcall(e7.unload)
     end
@@ -140,6 +143,7 @@ local e33 = {
     ui = nil,
     farmUntil = {},
     farmUntilEnabled = false,
+    farmPositionLocked = false,
     farmStopped = false,
 }
 
@@ -181,6 +185,7 @@ local function e37()
         ui = e33.ui,
         farmUntil = e33.farmUntil,
         farmUntilEnabled = e33.farmUntilEnabled,
+        farmPositionLocked = e33.farmPositionLocked,
         farmStopped = e33.farmStopped,
     }
     local e11 = pcall(function()
@@ -263,6 +268,7 @@ local function e40()
     e33.ui = typeof(e9.ui) == "table" and e9.ui or nil
     e33.farmUntil = typeof(e9.farmUntil) == "table" and e9.farmUntil or {}
     e33.farmUntilEnabled = e9.farmUntilEnabled == true
+    e33.farmPositionLocked = e9.farmPositionLocked == true
     e33.farmStopped = e9.farmStopped == true
     return true
 end
@@ -977,10 +983,47 @@ end
 
 local e78 = { area = nil, anchor = nil, thr = 0, rtr = 0, base = nil, status = nil, names = nil, rows = nil }
 
+local e926
+
+local function e927()
+    local e928 = e926
+    e926 = nil
+    if e928 then
+        e928.Anchored = false
+    end
+end
+
+e19.releaseFarmPosition = e927
+
+local function e929(e928)
+    if e926 ~= e928 then
+        e927()
+    end
+    if not e928.Anchored then
+        e928.AssemblyLinearVelocity = Vector3.zero
+        e928.AssemblyAngularVelocity = Vector3.zero
+        e928.Anchored = true
+        e926 = e928
+    end
+end
+
+e44(e4.CharacterRemoving, e927)
+
 do
     local e7 = e75["Auto Farm"]:AddLeftGroupbox("Stat Training", "flame")
     local e9 = e7:AddLabel("No active training", true)
     e78.status = e9
+    e7:AddToggle("FarmPositionLocked", {
+        Text = "Lock Position",
+        Default = e33.farmPositionLocked,
+        Callback = function(e15)
+            e33.farmPositionLocked = e15
+            if not e15 then
+                e927()
+            end
+            e38()
+        end,
+    })
     e7:AddDivider()
     local e11 = {
         FistStrength = "Fist Strength",
@@ -1987,6 +2030,7 @@ local function e917()
             return true
         end
         if e902 and e902 > 0 and e903 >= e902 then
+            e927()
             e33.farmStopped = true
             e33.stat = nil
             e78.area, e78.anchor, e78.base = nil, nil, nil
@@ -2044,6 +2088,7 @@ e44(e1.Heartbeat, function()
         return
     end
     if e917() then
+        e927()
         return
     end
     if
@@ -2068,15 +2113,11 @@ e44(e1.Heartbeat, function()
             e78.status:SetText(e78.base .. e59(e33.stat))
         end
     end
-    if not e33.stat then
-        return
-    end
     local e9 = e4.Character
-    if not e9 then
-        return
-    end
-    local e11 = e9:FindFirstChild("HumanoidRootPart")
-    if not e11 then
+    local e11 = e9 and e9:FindFirstChild("HumanoidRootPart")
+    local e930 = e9 and e9:FindFirstChildOfClass("Humanoid")
+    if not e33.stat or not e11 or not e930 or e930.Health <= 0 then
+        e927()
         return
     end
     local e12 = e60(e33.stat)
@@ -2124,6 +2165,11 @@ e44(e1.Heartbeat, function()
                 e78.base = e78.status.Text:gsub(" %(%+.-/s%)$", "")
             end
         end
+    end
+    if e33.farmPositionLocked and e13 and e78.area and e78.area.Parent and e78.area.Name == e13 and e78.anchor then
+        e929(e11)
+    else
+        e927()
     end
     if e78.anchor and (e11.Position - e78.anchor.Position).Magnitude > 45 then
         e11.CFrame = e78.anchor
